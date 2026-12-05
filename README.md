@@ -70,7 +70,9 @@ socket、精确唤醒和 wake lock 接口；任何客户端（包括 DSH）都�
 
 ## License
 
-待定。开源前需要添加 `LICENSE`（建议 MIT 或 Apache-2.0）；见 [TODO.md](TODO.md)。
+Apache License 2.0. See [LICENSE](LICENSE).
+
+Copyright 2026 the alarmd contributors.
 
 ## 卸载
 

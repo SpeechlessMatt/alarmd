@@ -21,5 +21,5 @@
 
 ## Open source
 
-- [ ] Choose a LICENSE (MIT or Apache-2.0) and add `LICENSE`.
+- [x] Apache-2.0 `LICENSE` added.
 - [ ] Add a remote, CI, release notes and tags.
