@@ -203,9 +203,8 @@ fi
 # 5. binaries and documentation
 remove_file "$BIN_ALARMD"
 remove_file "$BIN_ALARMCTL"
-remove_file "$DOCDIR/DESIGN.md"
-remove_file "$DOCDIR/README.md"
-remove_empty_dir "$DOCDIR"
+# The docs directory is project-owned and contains README/TODO/LICENSE/skills.
+remove_tree "$DOCDIR"
 remove_file "$SELF_BIN"
 
 # 6. configuration and data
