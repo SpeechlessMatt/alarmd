@@ -3,7 +3,7 @@
 容器内的墙钟闹钟守护进程：用 `timerfd(CLOCK_BOOTTIME_ALARM)` 把系统从
 suspend 唤醒，用 `/sys/power/wake_lock` 保持系统醒着，然后执行 / 通知任务。
 
-设计、协议、部署和测试方案见 [DESIGN.md](DESIGN.md)。
+设计、协议、部署和测试方案见 [DESIGN.md](DESIGN.md)；root 验证记录见 [docs/VERIFICATION.md](docs/VERIFICATION.md)。
 
 ## 状态
 

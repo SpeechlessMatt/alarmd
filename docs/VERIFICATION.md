@@ -1,0 +1,30 @@
+# Verification log
+
+## 2026-12-05 — root checks on `server13c`
+
+Environment: Ubuntu 24.04.5, kernel 5.15.123-android13, systemd 255 as PID 1,
+`systemd-detect-virt=container-other`, no time namespace.
+
+### Capability / wake lock / timerfd
+
+- `CapEff = 000001fffffeffff` (contains `CAP_WAKE_ALARM`).
+- `/sys/power/wake_lock` acquire/release: OK (`alarmd-root-verify`).
+- `timerfd_create(CLOCK_BOOTTIME_ALARM)`: OK.
+- 3 s timer: fired with `expirations=1`; wall/boot/mono deltas ≈ 3001/3001/3001 ms.
+
+### Forced suspend test
+
+- Armed `CLOCK_BOOTTIME_ALARM` for +10 s, wrote `mem` to `/sys/power/state`.
+- `write()` returned after resume; timer fired (`expirations=1`).
+- Deltas: wall `10001 ms`, boot `10001 ms`, mono `7613 ms`.
+
+Interpretation: the device did suspend (mono < boot) and the alarm timer fired,
+but approximately 7.6 s of the 10 s window was awake. SSH/ADB or another wakeup
+source may have resumed the device early, so this run proves the timerfd path,
+not necessarily that the alarm alone woke the device from a full 10 s suspend.
+A stricter test is to disconnect SSH, lock the screen, use a longer alarm, and
+check that the mono delta is close to zero.
+
+### Pending
+
+- `tools/root-smoke.sh` (runs `alarmd` itself as root) has not been executed yet.
