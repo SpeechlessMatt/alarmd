@@ -49,11 +49,13 @@ to stay in the foreground. The `-d` path was checked separately on the dev host:
 
 `-d` is for manual use only; never put it in a `Type=simple` systemd unit.
 
-## 2026-12-05 — dsh-alarmd plugin
+## 2026-12-05 — DSH plugin
 
-- `node test/plugin.test.mjs` (mock alarmd protocol): `ok`.
-- Live systemd alarmd (`/run/alarmd/client.sock`): the plugin registered a
-  `notify` job, received `DUE`, and called `requestDrive()`; `systemctl
-  is-active alarmd` remained `active`.
-- Not yet installed into the container's DSH `web` profile; installation is
-  via the DSH Web UI Plugins page.
+DSH plugin verification lives in the separate `dsh-alarmd` project.
+
+## 2026-12-05 — frequent container clock adjustments
+
+The container clock is adjusted frequently (`System clock synchronized: no`,
+no RTC). `timerfd(CLOCK_REALTIME, TFD_TIMER_CANCEL_ON_SET)` therefore reports
+`ECANCELED` often; alarmd re-arms and recomputes deadlines. The per-change log
+is DEBUG to avoid filling the log.

@@ -177,7 +177,7 @@ int timer_handle_realtime(void)
         return 0;
     }
     if (n < 0 && errno == ECANCELED) {
-        log_msg(ALOG_INFO, "wall clock changed; recomputing deadlines");
+        log_msg(ALOG_DEBUG, "wall clock changed; recomputing deadlines");
         (void)arm_realtime_far();
         return 1;
     }

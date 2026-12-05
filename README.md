@@ -17,7 +17,7 @@ suspend 唤醒，用 `/sys/power/wake_lock` 保持系统醒着，然后执行 / 
 - 非 root 客户端只允许 `notify` / `wake`，`exec` / `signal` 只允许 root；
 - `at` 任务持久化、SIGHUP 重载配置、子进程超时 kill。
 
-**V2**：`dsh-alarmd` Host 插件已实现并通过 mock + live alarmd 测试（待安装到 DSH profile）；5 段 cron、日志轮转、静态构建待做。
+**V2**：DSH 集成已拆到独立项目 `dsh-alarmd`；5 段 cron、日志轮转、静态构建待做。
 
 ## 构建
 
@@ -55,14 +55,11 @@ sudo ./tools/root-verify.sh --suspend-test 10
 sudo ./tools/root-smoke.sh               # 起 alarmd，跑一个 at 任务
 ```
 
-## DSH 插件
+## DSH 集成
 
-[dsh-alarmd](dsh-alarmd/README.md) 把 DSH 的下一个 schedule deadline 注册到
-alarmd 的 client socket，收到 `DUE` 后调用 `ctx.schedule.runtime.requestDrive()`。
-它只使用 `notify`，不开放 `exec`/`signal`。
-
-安装：DSH Web UI → Plugins → Add plugin，选择 `dsh-alarmd/` 目录，然后重启
-`dsh` 用户服务。详见 [dsh-alarmd/README.md](dsh-alarmd/README.md)。
+DSH 插件是独立项目 `dsh-alarmd`，不在本仓库内。alarmd 只提供通用的本地
+socket、精确唤醒和 wake lock 接口；任何客户端（包括 DSH）都通过
+`/run/alarmd/client.sock` 的 `notify` 契约接入。
 
 ## 卸载
 
@@ -101,7 +98,7 @@ sudo alarmctl list
 sudo alarmctl cancel <id>
 ```
 
-`notify` 需要客户端保持连接（DSH 插件 / 自定义客户端），`alarmctl` 不提供。
+`notify` 需要客户端保持连接（自定义客户端），`alarmctl` 不提供。
 
 ## 权限模型
 
