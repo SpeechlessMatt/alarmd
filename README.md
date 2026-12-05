@@ -49,8 +49,8 @@ sudo cmake --install build
 ## 发布
 
 推送 `v*` tag 会触发 [.github/workflows/release.yml](.github/workflows/release.yml)：
-构建 `x86_64` 和 `aarch64`（交叉编译 + qemu 测试）的 tarball，并发布到 GitHub
-Release。本地执行：`VERSION=0.1.1 ./tools/release.sh`。
+在 `ubuntu-latest` 和 `ubuntu-24.04-arm` 上分别原生构建 `x86_64` / `aarch64`，
+测试后把 tarball 发布到 GitHub Release。本地执行：`VERSION=0.1.1 ./tools/release.sh`。
 
 详见 [skills/alarmd/references/releasing.md](skills/alarmd/references/releasing.md)。
 
