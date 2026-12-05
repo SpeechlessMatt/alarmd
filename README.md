@@ -55,6 +55,32 @@ sudo ./tools/root-verify.sh --suspend-test 10
 sudo ./tools/root-smoke.sh               # 起 alarmd，跑一个 at 任务
 ```
 
+## 卸载
+
+安装时会同时安装 `alarmd-uninstall`（默认 `/usr/local/sbin/alarmd-uninstall`）：
+
+```sh
+# 先看会删什么
+sudo alarmd-uninstall --dry-run
+
+# 停止/禁用服务，删除 unit、二进制、/run 下的 socket；
+# 保留配置、state、日志
+sudo alarmd-uninstall
+
+# 连同配置、state、日志一起删除
+sudo alarmd-uninstall --purge
+```
+
+如果只想删除 `cmake --install` 装的文件（不动服务、不删数据）：
+
+```sh
+cmake --build build --target uninstall
+```
+
+支持 `--prefix /usr/local` 指定安装前缀。`--purge` 会删除
+`/usr/local/etc/alarmd.conf`、`/etc/alarmd.conf`、`/var/lib/alarmd`、
+`/var/log/alarmd`。
+
 ## 客户端
 
 ```sh

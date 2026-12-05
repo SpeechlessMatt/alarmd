@@ -1,0 +1,20 @@
+if(NOT EXISTS "@CMAKE_CURRENT_BINARY_DIR@/install_manifest.txt")
+    message(FATAL_ERROR
+        "Cannot find install manifest: @CMAKE_CURRENT_BINARY_DIR@/install_manifest.txt\n"
+        "Run `cmake --install` first, or use the installed alarmd-uninstall script.")
+endif()
+
+file(STRINGS "@CMAKE_CURRENT_BINARY_DIR@/install_manifest.txt" _alarmd_files)
+
+foreach(_file IN LISTS _alarmd_files)
+    set(_full "$ENV{DESTDIR}${_file}")
+    if(EXISTS "${_full}" OR IS_SYMLINK "${_full}")
+        message(STATUS "Uninstalling ${_full}")
+        file(REMOVE "${_full}")
+    else()
+        message(STATUS "Not installed: ${_full}")
+    endif()
+endforeach()
+
+message(STATUS "alarmd files removed; runtime data and systemd state are untouched.")
+message(STATUS "Use `alarmd-uninstall` (or tools/uninstall.sh) for the full cleanup.")

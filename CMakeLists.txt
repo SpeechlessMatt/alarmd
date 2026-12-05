@@ -49,6 +49,9 @@ endif()
 
 install(TARGETS alarmd alarmctl
     RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(PROGRAMS tools/uninstall.sh
+    DESTINATION "${CMAKE_INSTALL_SBINDIR}"
+    RENAME alarmd-uninstall)
 install(FILES etc/alarmd.conf
     DESTINATION "${CMAKE_INSTALL_SYSCONFDIR}")
 install(FILES DESIGN.md README.md
@@ -67,4 +70,17 @@ if(ALARMD_BUILD_TESTS)
     add_executable(test_time tests/test_time.c)
     target_link_libraries(test_time PRIVATE alarmd_core)
     add_test(NAME time COMMAND test_time)
+endif()
+
+# `cmake --build build --target uninstall` removes the files listed in the
+# install manifest.  Use the installed `alarmd-uninstall` for the full cleanup
+# (service stop/disable, runtime sockets, optional --purge of config/data).
+if(NOT TARGET uninstall)
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/cmake_uninstall.cmake.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake"
+        @ONLY)
+    add_custom_target(uninstall
+        COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_BINARY_DIR}/cmake_uninstall.cmake"
+        COMMENT "Removing files installed by alarmd")
 endif()
