@@ -17,7 +17,7 @@ suspend 唤醒，用 `/sys/power/wake_lock` 保持系统醒着，然后执行 / 
 - 非 root 客户端只允许 `notify` / `wake`，`exec` / `signal` 只允许 root；
 - `at` 任务持久化、SIGHUP 重载配置、子进程超时 kill。
 
-**V2 待做**：5 段 cron、日志轮转、DSH 插件、静态构建。
+**V2**：`dsh-alarmd` Host 插件已实现并通过 mock + live alarmd 测试（待安装到 DSH profile）；5 段 cron、日志轮转、静态构建待做。
 
 ## 构建
 
@@ -54,6 +54,15 @@ sudo ./tools/root-verify.sh              # 安全：cap、wake_lock、3s timerfd
 sudo ./tools/root-verify.sh --suspend-test 10
 sudo ./tools/root-smoke.sh               # 起 alarmd，跑一个 at 任务
 ```
+
+## DSH 插件
+
+[dsh-alarmd](dsh-alarmd/README.md) 把 DSH 的下一个 schedule deadline 注册到
+alarmd 的 client socket，收到 `DUE` 后调用 `ctx.schedule.runtime.requestDrive()`。
+它只使用 `notify`，不开放 `exec`/`signal`。
+
+安装：DSH Web UI → Plugins → Add plugin，选择 `dsh-alarmd/` 目录，然后重启
+`dsh` 用户服务。详见 [dsh-alarmd/README.md](dsh-alarmd/README.md)。
 
 ## 卸载
 

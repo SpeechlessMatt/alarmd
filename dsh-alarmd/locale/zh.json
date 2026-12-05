@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "alarmd 唤醒桥",
+    "description": "把 DSH 的下一个定时任务注册到 alarmd，让设备休眠时也能准点执行。"
+  }
+}

@@ -48,3 +48,12 @@ to stay in the foreground. The `-d` path was checked separately on the dev host:
 - `SIGTERM` shut it down cleanly.
 
 `-d` is for manual use only; never put it in a `Type=simple` systemd unit.
+
+## 2026-12-05 — dsh-alarmd plugin
+
+- `node test/plugin.test.mjs` (mock alarmd protocol): `ok`.
+- Live systemd alarmd (`/run/alarmd/client.sock`): the plugin registered a
+  `notify` job, received `DUE`, and called `requestDrive()`; `systemctl
+  is-active alarmd` remained `active`.
+- Not yet installed into the container's DSH `web` profile; installation is
+  via the DSH Web UI Plugins page.

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Alarmd wake bridge",
+    "description": "Registers DSH's next scheduled task with alarmd so it runs on time while the device is asleep."
+  }
+}

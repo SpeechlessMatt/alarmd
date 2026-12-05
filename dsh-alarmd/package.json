@@ -1,0 +1,24 @@
+{
+  "name": "@local/dsh-alarmd",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Registers DSH's next scheduled task with alarmd so it runs on time while the device is asleep.",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ]
+}

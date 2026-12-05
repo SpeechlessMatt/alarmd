@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-alarmd
+      name: '@local/dsh-alarmd'
+      config:
+        socket: /run/alarmd/client.sock
+        pollMs: 5000
