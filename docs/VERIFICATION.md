@@ -28,3 +28,12 @@ check that the mono delta is close to zero.
 ### Pending
 
 - `tools/root-smoke.sh` (runs `alarmd` itself as root) has not been executed yet.
+
+## 2026-12-05 — root smoke passed
+
+`tools/root-smoke.sh` (runs `alarmd` itself as root, `at +2s exec ...`):
+
+- `PASS: job ran`
+- `PASS: CLOCK_BOOTTIME_ALARM is available` (`alarm capable: 1`)
+
+V1 is accepted for the container environment.
