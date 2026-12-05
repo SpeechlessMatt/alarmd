@@ -41,9 +41,10 @@ sudo cmake --install build
 ## 运行
 
 ```sh
-alarmd -f                       # 前台，适合 systemd/s6/runit
+alarmd -f                       # 前台，适合 systemd/s6/runit（生产用这个）
 alarmd -f -c /etc/alarmd.conf
 alarmd -f -s /run/alarmd.sock
+alarmd -d                       # 手动后台运行（两次 fork），不要配 systemd Type=simple
 ```
 
 首次 root 验证：

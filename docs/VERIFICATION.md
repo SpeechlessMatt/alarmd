@@ -37,3 +37,14 @@ check that the mono delta is close to zero.
 - `PASS: CLOCK_BOOTTIME_ALARM is available` (`alarm capable: 1`)
 
 V1 is accepted for the container environment.
+
+## 2026-12-05 — `-d` daemonize path (local, non-root)
+
+`root-smoke.sh` uses `-f` on purpose: systemd's `Type=simple` expects the process
+to stay in the foreground. The `-d` path was checked separately on the dev host:
+
+- pidfile contained the child pid (8), `PPID=1`, new session (`SID=7`);
+- `alarmctl ping` returned `PONG`;
+- `SIGTERM` shut it down cleanly.
+
+`-d` is for manual use only; never put it in a `Type=simple` systemd unit.
