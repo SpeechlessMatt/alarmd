@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-#define ALARMD_VERSION "0.1.1"
+#define ALARMD_VERSION "0.1.2"
 
 #define ALARMD_MAX_JOBS       256
 #define ALARMD_MAX_CLIENTS    32

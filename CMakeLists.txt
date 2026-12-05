@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(alarmd
-    VERSION 0.1.1
+    VERSION 0.1.2
     DESCRIPTION "Wall-clock alarm scheduler for Android containers"
     LANGUAGES C)
 
