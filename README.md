@@ -1,0 +1,90 @@
+# alarmd
+
+容器内的墙钟闹钟守护进程：用 `timerfd(CLOCK_BOOTTIME_ALARM)` 把系统从
+suspend 唤醒，用 `/sys/power/wake_lock` 保持系统醒着，然后执行 / 通知任务。
+
+设计、协议、部署和测试方案见 [DESIGN.md](DESIGN.md)。
+
+## 状态
+
+**V1 已实现**：
+
+- `at` / `every` / `daily` 调度；`exec` / `signal` / `notify` / `wake` 动作；
+- `timerfd(CLOCK_BOOTTIME_ALARM)` + `TFD_TIMER_ABSTIME` 唤醒；
+- `CLOCK_REALTIME + TFD_TIMER_CANCEL_ON_SET` 处理改时间；
+- `/sys/power/wake_lock` 引用计数、启动清 stale、任务超时释放；
+- 控制 socket `0600 root`、客户端 socket `0660 root:<gid>`；
+- 非 root 客户端只允许 `notify` / `wake`，`exec` / `signal` 只允许 root；
+- `at` 任务持久化、SIGHUP 重载配置、子进程超时 kill。
+
+**V2 待做**：5 段 cron、日志轮转、DSH 插件、静态构建。
+
+## 构建
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+```
+
+安装：
+
+```sh
+sudo cmake --install build
+# 默认 prefix 是 /usr/local：二进制 /usr/local/bin/alarmd，
+# 配置 /usr/local/etc/alarmd.conf。
+# 可选的 systemd 单元
+cmake -S . -B build -DALARMD_INSTALL_SYSTEMD=ON
+sudo cmake --install build
+```
+
+## 运行
+
+```sh
+alarmd -f                       # 前台，适合 systemd/s6/runit
+alarmd -f -c /etc/alarmd.conf
+alarmd -f -s /run/alarmd.sock
+```
+
+首次 root 验证：
+
+```sh
+sudo ./tools/root-verify.sh              # 安全：cap、wake_lock、3s timerfd
+sudo ./tools/root-verify.sh --suspend-test 10
+sudo ./tools/root-smoke.sh               # 起 alarmd，跑一个 at 任务
+```
+
+## 客户端
+
+```sh
+# exec/signal 需要 root，控制 socket 是 0600
+sudo alarmctl ping
+sudo alarmctl at +5m exec "/usr/local/bin/job"
+sudo alarmctl every 15m exec "/usr/local/bin/poll"
+sudo alarmctl list
+sudo alarmctl cancel <id>
+```
+
+`notify` 需要客户端保持连接（DSH 插件 / 自定义客户端），`alarmctl` 不提供。
+
+## 权限模型
+
+- 控制 socket：`/run/alarmd.sock`，`0600 root`，允许 `exec`/`signal`。
+- 客户端 socket：`/run/alarmd/client.sock`，`0660 root:<client_gid>`；
+  只允许 `notify`/`wake`/`LIST`/`CANCEL`（仅自己的 job）。
+- 非 root 客户端永远不能注册 `exec`/`signal`，避免借 root 的 alarmd 提权。
+
+本容器 dsh 以 uid 1000 运行，配置里 `client_gid = 1000`。
+
+## systemd
+
+systemd 只作为 supervisor（`Type=simple` + `Restart=on-failure`），
+**不要**用 systemd timer 的 `WakeSystem=` 做调度/唤醒——本容器
+`systemd-detect-virt=container-other`，它会被忽略。
+
+## 运行前提
+
+- root，且 `CapEff` 含 `CAP_WAKE_ALARM`；
+- `/sys/power/wake_lock` 可写（本容器 `0660`、owner `1001:3010`，root 需要 `CAP_DAC_OVERRIDE`）；
+- `timerfd(CLOCK_BOOTTIME_ALARM)` 未被 seccomp 拦截；
+- 无 time namespace 偏移。

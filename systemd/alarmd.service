@@ -1,0 +1,24 @@
+[Unit]
+Description=alarmd wall-clock alarm scheduler
+Documentation=file:/usr/local/share/doc/alarmd/DESIGN.md
+ConditionCapability=CAP_WAKE_ALARM
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/alarmd -f -c /usr/local/etc/alarmd.conf
+Restart=on-failure
+RestartSec=2
+StateDirectory=alarmd
+LogsDirectory=alarmd
+RuntimeDirectory=alarmd
+RuntimeDirectoryMode=0755
+
+# 不要启用 ProtectSystem= / ProtectKernelTunables= / PrivateTmp=：
+# alarmd 需要写 /sys/power/wake_lock，且 exec 任务在宿主机命名空间里运行。
+
+# 如果收紧 capability，请确保 CAP_WAKE_ALARM 保留，且 exec 任务需要的
+# capability 也保留（子进程会继承 bounding set）。
+#AmbientCapabilities=CAP_WAKE_ALARM
+
+[Install]
+WantedBy=multi-user.target
