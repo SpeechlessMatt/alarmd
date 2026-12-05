@@ -1,6 +1,6 @@
 [Unit]
 Description=alarmd wall-clock alarm scheduler
-Documentation=file:/usr/local/share/doc/alarmd/DESIGN.md
+Documentation=file:/usr/local/share/doc/alarmd/skills/alarmd/SKILL.md
 ConditionCapability=CAP_WAKE_ALARM
 
 [Service]

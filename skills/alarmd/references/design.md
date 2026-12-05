@@ -614,14 +614,16 @@ systemctl is-system-running    # 不是 running 说明容器里没有可用的 s
 ```
 alarmd/
 ├── CMakeLists.txt
-├── DESIGN.md
 ├── README.md
+├── TODO.md
+├── skills/alarmd/SKILL.md
+├── skills/alarmd/references/{design,verification}.md
 ├── include/alarmd.h
 ├── src/
-│   ├── main.c  util.c  loop.c  timer.c  schedule.c  job.c
-│   ├── exec.c  wakelock.c  ipc.c  config.c  state.c  log.c
+│   ├── main.c  loop.c  timer.c  schedule.c  jobs.c  action.c
+│   ├── exec.c  wakelock.c  ipc.c  config.c  state.c  log.c  util.c
 ├── client/alarmctl.c
-├── tests/test_util.c ...
+├── tests/test_util.c  tests/test_time.c
 ├── etc/alarmd.conf
 └── systemd/alarmd.service
 ```

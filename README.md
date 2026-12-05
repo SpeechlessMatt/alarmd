@@ -3,7 +3,7 @@
 容器内的墙钟闹钟守护进程：用 `timerfd(CLOCK_BOOTTIME_ALARM)` 把系统从
 suspend 唤醒，用 `/sys/power/wake_lock` 保持系统醒着，然后执行 / 通知任务。
 
-设计、协议、部署和测试方案见 [DESIGN.md](DESIGN.md)；root 验证记录见 [docs/VERIFICATION.md](docs/VERIFICATION.md)。
+设计、协议、部署和验证记录在项目 skill：[skills/alarmd/SKILL.md](skills/alarmd/SKILL.md)；路线图见 [TODO.md](TODO.md)。
 
 ## 状态
 
@@ -18,6 +18,13 @@ suspend 唤醒，用 `/sys/power/wake_lock` 保持系统醒着，然后执行 / 
 - `at` 任务持久化、SIGHUP 重载配置、子进程超时 kill。
 
 **V2**：DSH 集成已拆到独立项目 `dsh-alarmd`；5 段 cron、日志轮转、静态构建待做。
+
+## 文档
+
+- [skills/alarmd/SKILL.md](skills/alarmd/SKILL.md) — 架构、协议、部署、调试入口
+- [references/design.md](skills/alarmd/references/design.md) — 设计基线
+- [references/verification.md](skills/alarmd/references/verification.md) — root/休眠/端到端验证
+- [TODO.md](TODO.md) — 路线图与开源清单
 
 ## 构建
 
@@ -60,6 +67,10 @@ sudo ./tools/root-smoke.sh               # 起 alarmd，跑一个 at 任务
 DSH 插件是独立项目 `dsh-alarmd`，不在本仓库内。alarmd 只提供通用的本地
 socket、精确唤醒和 wake lock 接口；任何客户端（包括 DSH）都通过
 `/run/alarmd/client.sock` 的 `notify` 契约接入。
+
+## License
+
+待定。开源前需要添加 `LICENSE`（建议 MIT 或 Apache-2.0）；见 [TODO.md](TODO.md)。
 
 ## 卸载
 

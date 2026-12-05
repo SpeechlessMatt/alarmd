@@ -54,8 +54,10 @@ install(PROGRAMS tools/uninstall.sh
     RENAME alarmd-uninstall)
 install(FILES etc/alarmd.conf
     DESTINATION "${CMAKE_INSTALL_SYSCONFDIR}")
-install(FILES DESIGN.md README.md
+install(FILES README.md TODO.md
     DESTINATION "${CMAKE_INSTALL_DOCDIR}")
+install(DIRECTORY skills/alarmd
+    DESTINATION "${CMAKE_INSTALL_DOCDIR}/skills")
 if(ALARMD_INSTALL_SYSTEMD)
     install(FILES systemd/alarmd.service
         DESTINATION "${CMAKE_INSTALL_LIBDIR}/systemd/system")
