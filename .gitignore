@@ -2,6 +2,7 @@
 /build-*/
 /.testtmp/
 /.cache/
+/dist/
 /compile_commands.json
 *.o
 *.a

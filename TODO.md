@@ -11,7 +11,8 @@
 
 - [ ] Log rotation / size cap.
 - [ ] Verify `ALARMD_STATIC` with musl and a non-glibc container.
-- [ ] CI for build + ctest + `clang-format`/`-Werror`.
+- [x] GitHub Actions release workflow (x86_64 + aarch64 cross).
+- [ ] `clang-format` / `-Werror` CI gate.
 
 ## Testing
 

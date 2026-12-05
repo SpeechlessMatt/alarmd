@@ -17,6 +17,7 @@ DSH integration is a separate project (`dsh-alarmd`); do not add DSH code here.
 |---|---|
 | Architecture, time model, protocol, scheduling, security | `references/design.md` |
 | Root checks, suspend test, daemonize check, environment findings | `references/verification.md` |
+| Local and GitHub Actions releases | `references/releasing.md` |
 | Roadmap and open-source checklist | `../../TODO.md` |
 
 ## Build and test

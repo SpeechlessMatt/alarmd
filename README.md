@@ -24,6 +24,7 @@ suspend 唤醒，用 `/sys/power/wake_lock` 保持系统醒着，然后执行 / 
 - [skills/alarmd/SKILL.md](skills/alarmd/SKILL.md) — 架构、协议、部署、调试入口
 - [references/design.md](skills/alarmd/references/design.md) — 设计基线
 - [references/verification.md](skills/alarmd/references/verification.md) — root/休眠/端到端验证
+- [references/releasing.md](skills/alarmd/references/releasing.md) — 本地与 CI 发布
 - [TODO.md](TODO.md) — 路线图与开源清单
 
 ## 构建
@@ -44,6 +45,14 @@ sudo cmake --install build
 cmake -S . -B build -DALARMD_INSTALL_SYSTEMD=ON
 sudo cmake --install build
 ```
+
+## 发布
+
+推送 `v*` tag 会触发 [.github/workflows/release.yml](.github/workflows/release.yml)：
+构建 `x86_64` 和 `aarch64`（交叉编译 + qemu 测试）的 tarball，并发布到 GitHub
+Release。本地执行：`VERSION=0.1.1 ./tools/release.sh`。
+
+详见 [skills/alarmd/references/releasing.md](skills/alarmd/references/releasing.md)。
 
 ## 运行
 
