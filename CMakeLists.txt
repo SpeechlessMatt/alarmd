@@ -54,7 +54,7 @@ install(PROGRAMS tools/uninstall.sh
     RENAME alarmd-uninstall)
 install(FILES etc/alarmd.conf
     DESTINATION "${CMAKE_INSTALL_SYSCONFDIR}")
-install(FILES README.md TODO.md LICENSE
+install(FILES README.md README.zh-CN.md TODO.md LICENSE
     DESTINATION "${CMAKE_INSTALL_DOCDIR}")
 install(DIRECTORY skills/alarmd
     DESTINATION "${CMAKE_INSTALL_DOCDIR}/skills")

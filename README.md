@@ -1,68 +1,76 @@
 # alarmd
 
-Android 容器里的墙钟闹钟守护进程：让设备 suspend 之后，定时任务仍然能在
-指定的墙钟时间触发。
+**English** | [简体中文](README.zh-CN.md)
 
-## 为什么需要 alarmd
+A wall-clock alarm daemon for Android containers: it wakes the device from
+suspend and runs a task at a chosen wall-clock time.
 
-容器里的 `cron`、Go timer、Node `setTimeout`、`sleep` 大多基于
-`CLOCK_MONOTONIC` 或相对时间。设备一旦 suspend：
+## Why alarmd
 
-- 这些时钟会暂停，任务要等到设备下次被唤醒才继续；
-- 原本“20:00 执行”的任务，可能 21:30 才跑；
-- 容器进程也拿不到 Android 的 `AlarmManager`；
-- systemd timer 的 `WakeSystem=` 在容器里会被忽略。
+Inside a container, `cron`, Go timers, Node `setTimeout` and `sleep` usually
+use `CLOCK_MONOTONIC` or relative time. Once the device suspends:
 
-alarmd 把“墙钟时间”和“唤醒设备”接起来：客户端注册一个 wall-clock 时间，
-alarmd 负责在 suspend 中把设备唤醒，执行或通知任务，然后释放 wake lock，
-让设备继续 suspend。
+- those clocks stop, and the task waits until the device wakes again;
+- a job meant for 20:00 may run at 21:30;
+- a container process cannot use Android's `AlarmManager`;
+- systemd timer `WakeSystem=` is ignored in a container.
 
-适用场景：
+alarmd connects wall-clock deadlines to the kernel's wake capability: a client
+registers a deadline, alarmd wakes the device from suspend, runs or notifies
+the task, then releases the wake lock and lets the device suspend again.
 
-- 容器内的 cron-like 定时脚本；
-- Go / Node / DSH 等长延时定时器；
-- 需要在休眠时准点触发的轮询、watchdog、清理任务；
-- 需要“到 A 时刻一定唤醒”，而不是“设备醒着时才发现已经过了 A”。
+Typical uses:
 
-它不负责完整 cron 语义、进程监督或 Android 用户态调度；root 和
-`CAP_WAKE_ALARM` 是运行前提。
+- cron-like scheduled scripts inside a container;
+- long-delay Go / Node / DSH timers;
+- polling, watchdogs and cleanup jobs that must run while the device sleeps;
+- "wake at exactly A" rather than "notice A after the device happens to wake".
 
-## 它怎么工作
+It is not a full cron implementation, a process supervisor, or an Android
+user-space scheduler. Root and `CAP_WAKE_ALARM` are required.
 
-1. 客户端通过本地 socket 注册墙钟 deadline；
-2. alarmd 把 wall deadline 换算成 boot 时间，arm
-   `timerfd(CLOCK_BOOTTIME_ALARM)`；
-3. suspend 期间这个 timer 是 wakeup source，到点唤醒设备；
-4. 短暂持有 `/sys/power/wake_lock`，执行 `exec` / `signal` / `notify` /
-   `wake`；
-5. 释放 wake lock，设备可以再次 suspend；
-6. 另一个 `CLOCK_REALTIME` timer 检测时钟跳变，重算并重新 arm。
+## How it works
 
-详细设计、协议和边界在 [skills/alarmd/SKILL.md](skills/alarmd/SKILL.md)。
+1. A client registers a wall-clock deadline over a local socket.
+2. alarmd converts it to a boot-time deadline and arms a
+   `timerfd(CLOCK_BOOTTIME_ALARM)`.
+3. While suspended, that timer acts as a wakeup source and wakes the device at
+   the deadline.
+4. alarmd briefly holds `/sys/power/wake_lock`, then runs `exec` / `signal` /
+   `notify` / `wake`.
+5. It releases the wake lock, so the device can suspend again.
+6. A separate `CLOCK_REALTIME` timer detects clock jumps and recomputes the
+   deadline.
 
-## 状态
+See [skills/alarmd/SKILL.md](skills/alarmd/SKILL.md) for the design, protocol
+and edge cases.
 
-**V1 已实现**：
+## Status
 
-- `at` / `every` / `daily` 调度；`exec` / `signal` / `notify` / `wake` 动作；
-- `timerfd(CLOCK_BOOTTIME_ALARM)` + `TFD_TIMER_ABSTIME` 唤醒；
-- `CLOCK_REALTIME + TFD_TIMER_CANCEL_ON_SET` 处理改时间；
-- `/sys/power/wake_lock` 引用计数、启动清 stale、任务超时释放；
-- 控制 socket `0600 root`、客户端 socket `0660 root:<gid>`；
-- 非 root 客户端只允许 `notify` / `wake`，`exec` / `signal` 只允许 root；
-- `at` 任务持久化、SIGHUP 重载配置、子进程超时 kill。
+**V1**:
 
-**V2 待做**：5 段 cron、日志轮转、静态构建。
+- `at` / `every` / `daily` schedules; `exec` / `signal` / `notify` / `wake`
+  actions;
+- `timerfd(CLOCK_BOOTTIME_ALARM)` + `TFD_TIMER_ABSTIME` wakeups;
+- `CLOCK_REALTIME` + `TFD_TIMER_CANCEL_ON_SET` for clock changes;
+- `/sys/power/wake_lock` reference counting, stale-lock cleanup and release on
+  job timeout;
+- control socket `0600 root`, client socket `0660 root:<gid>`;
+- non-root clients may only use `notify` / `wake`; `exec` / `signal` are
+  root-only;
+- persistence for `at` jobs, SIGHUP config reload and child timeout handling.
 
-## 文档
+**V2**: 5-field cron, log rotation and static builds are still planned.
 
-- [skills/alarmd/SKILL.md](skills/alarmd/SKILL.md) — 架构、协议、部署、调试入口
-- [references/design.md](skills/alarmd/references/design.md) — 设计基线
-- [references/verification.md](skills/alarmd/references/verification.md) — root/休眠/端到端验证
-- [references/releasing.md](skills/alarmd/references/releasing.md) — 本地与 CI 发布
-- [TODO.md](TODO.md) — 路线图与开源清单
+## Documentation
 
-## 构建
+- [skills/alarmd/SKILL.md](skills/alarmd/SKILL.md) — architecture, protocol, deployment and debugging
+- [references/design.md](skills/alarmd/references/design.md) — design baseline
+- [references/verification.md](skills/alarmd/references/verification.md) — root, suspend and end-to-end checks
+- [references/releasing.md](skills/alarmd/references/releasing.md) — local and CI releases
+- [TODO.md](TODO.md) — roadmap and open-source checklist
+
+## Build
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -70,89 +78,95 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
-安装：
+Install:
 
 ```sh
 sudo cmake --install build
-# 默认 prefix 是 /usr/local：二进制 /usr/local/bin/alarmd，
-# 配置 /usr/local/etc/alarmd.conf。
-# 可选的 systemd 单元
+# Default prefix is /usr/local: binary /usr/local/bin/alarmd,
+# config /usr/local/etc/alarmd.conf.
+# Optional systemd unit:
 cmake -S . -B build -DALARMD_INSTALL_SYSTEMD=ON
 sudo cmake --install build
 ```
 
-也可以直接使用 GitHub Releases 里的
-`alarmd-<version>-linux-<arch>.tar.gz`；解压后就是 `bin/`、`etc/`、
-`lib/systemd/`、`share/doc/` 的安装树，适合不想在目标机上装编译工具链的场景。
+You can also use the GitHub Releases tarball
+`alarmd-<version>-linux-<arch>.tar.gz`. It contains an install tree with
+`bin/`, `etc/`, `lib/systemd/` and `share/doc/`, which is useful when the
+target machine has no compiler toolchain.
 
-## 发布
+## Release
 
-推送 `v*` tag 会触发 [.github/workflows/release.yml](.github/workflows/release.yml)：
-在 `ubuntu-latest` 和 `ubuntu-24.04-arm` 上分别原生构建 `x86_64` / `aarch64`，
-测试后把 tarball 发布到 GitHub Release。本地执行：
-`VERSION=0.1.2 ./tools/release.sh`。
+A `v*` tag triggers [.github/workflows/release.yml](.github/workflows/release.yml):
+it builds `x86_64` on `ubuntu-latest` and `aarch64` on `ubuntu-24.04-arm`,
+runs the tests and attaches the tarballs to the GitHub Release.
 
-详见 [skills/alarmd/references/releasing.md](skills/alarmd/references/releasing.md)。
+Local build: `VERSION=0.1.2 ./tools/release.sh`.
 
-## 运行
+See [skills/alarmd/references/releasing.md](skills/alarmd/references/releasing.md).
+
+## Run
 
 ```sh
-alarmd -f                       # 前台，适合 systemd/s6/runit（生产用这个）
+alarmd -f                       # foreground; use this under systemd/s6/runit
 alarmd -f -c /etc/alarmd.conf
 alarmd -f -s /run/alarmd.sock
-alarmd -d                       # 手动后台运行（两次 fork），不要配 systemd Type=simple
+alarmd -d                       # manual double-fork; not for systemd Type=simple
 ```
 
-首次 root 验证：
+First root check:
 
 ```sh
-sudo ./tools/root-verify.sh              # 安全：cap、wake_lock、3s timerfd
+sudo ./tools/root-verify.sh              # capabilities, wake_lock, 3s timerfd
 sudo ./tools/root-verify.sh --suspend-test 10
-sudo ./tools/root-smoke.sh               # 起 alarmd，跑一个 at 任务
+sudo ./tools/root-smoke.sh               # start alarmd and run an at job
 ```
 
-## 客户端与生态
+## Clients and ecosystem
 
-`alarmd` 本身不绑定任何具体应用。任何进程都可以通过
-`/run/alarmd/client.sock` 的 `notify` 契约接入，或者由 root 通过控制
-socket 使用 `exec` / `signal`。
+`alarmd` does not depend on a particular application. Any process can use the
+`notify` contract on `/run/alarmd/client.sock`, and root can use `exec` /
+`signal` through the control socket.
 
-- `alarmctl`：仓库自带的命令行客户端，适合脚本和人工操作；
-- [`dsh-alarmd`](https://github.com/SpeechlessMatt/dsh-alarmd)：可选客户端，
-  把 DSH 的 schedule 映射成 alarmd 的 `notify`，与 alarmd 分开版本、分开发布。
+- `alarmctl`: the bundled command-line client, suitable for scripts and manual
+  operations;
+- [`dsh-alarmd`](https://github.com/SpeechlessMatt/dsh-alarmd): an optional DSH
+  client that maps DSH schedules to alarmd `notify` jobs. It is versioned and
+  released separately.
 
-DSH 只是其中一个使用方，不是 alarmd 的核心依赖。
+DSH is just one consumer, not a core dependency of alarmd.
 
-## 卸载
+## Uninstall
 
-安装时会同时安装 `alarmd-uninstall`（默认 `/usr/local/sbin/alarmd-uninstall`）：
+The install also provides `alarmd-uninstall` (default
+`/usr/local/sbin/alarmd-uninstall`):
 
 ```sh
-# 先看会删什么
+# Show what would be removed
 sudo alarmd-uninstall --dry-run
 
-# 停止/禁用服务，删除 unit、二进制、/run 下的 socket；
-# 保留配置、state、日志
+# Stop/disable the service and remove unit, binaries and /run sockets;
+# keep config, state and logs
 sudo alarmd-uninstall
 
-# 连同配置、state、日志一起删除
+# Also remove config, state and logs
 sudo alarmd-uninstall --purge
 ```
 
-如果只想删除 `cmake --install` 装的文件（不动服务、不删数据）：
+To remove only files installed by `cmake --install` (without touching the
+service or data):
 
 ```sh
 cmake --build build --target uninstall
 ```
 
-支持 `--prefix /usr/local` 指定安装前缀。`--purge` 会删除
-`/usr/local/etc/alarmd.conf`、`/etc/alarmd.conf`、`/var/lib/alarmd`、
-`/var/log/alarmd`。
+`--prefix /usr/local` selects the prefix. `--purge` removes
+`/usr/local/etc/alarmd.conf`, `/etc/alarmd.conf`, `/var/lib/alarmd` and
+`/var/log/alarmd`.
 
-## 客户端
+## Client
 
 ```sh
-# exec/signal 需要 root，控制 socket 是 0600
+# exec/signal require root; the control socket is 0600
 sudo alarmctl ping
 sudo alarmctl at +5m exec "/usr/local/bin/job"
 sudo alarmctl every 15m exec "/usr/local/bin/poll"
@@ -160,46 +174,53 @@ sudo alarmctl list
 sudo alarmctl cancel <id>
 ```
 
-`notify` 需要客户端保持连接（自定义客户端），`alarmctl` 不提供。
+`notify` requires a custom client that keeps its connection open; `alarmctl`
+does not provide `notify`.
 
-普通用户查看自己的 job：
+A normal user can inspect their own jobs:
 
 ```sh
 alarmctl -s /run/alarmd/client.sock ping
 alarmctl -s /run/alarmd/client.sock list
 ```
 
-## 权限模型
+## Permissions
 
-- 控制 socket：`/run/alarmd.sock`，`0600 root`，允许 `exec`/`signal`。
-- 客户端 socket：`/run/alarmd/client.sock`，`0660 root:<client_gid>`；
-  只允许 `notify`/`wake`/`LIST`/`CANCEL`（仅自己的 job）。
-- 非 root 客户端永远不能注册 `exec`/`signal`，避免借 root 的 alarmd 提权。
+- Control socket: `/run/alarmd.sock`, `0600 root`, allows `exec` / `signal`.
+- Client socket: `/run/alarmd/client.sock`, `0660 root:<client_gid>`; allows
+  `notify` / `wake` / `LIST` / `CANCEL` for the caller's own jobs.
+- Non-root clients can never register `exec` / `signal`, so a container client
+  cannot use the root alarmd as a privilege-escalation path.
 
-例如容器里的普通服务以 uid 1000 运行，就把 `client_gid` 配成 `1000`。
+For example, a service running as uid 1000 in the container needs
+`client_gid = 1000`.
 
 ## systemd
 
-systemd 只作为 supervisor（`Type=simple` + `Restart=on-failure`），
-**不要**用 systemd timer 的 `WakeSystem=` 做调度/唤醒——容器环境里
-`systemd-detect-virt=container-other`，它会被忽略。
+systemd is only the supervisor (`Type=simple` + `Restart=on-failure`). Do not
+use a systemd timer with `WakeSystem=` for scheduling: in a container,
+`systemd-detect-virt=container-other` and `WakeSystem=` is ignored.
 
-## 适用范围与前提
+## Scope and requirements
 
-alarmd 依赖宿主内核的 alarmtimer 和 Android wake lock，因此要求：
+alarmd depends on the host kernel's alarmtimer and Android wake lock, so it
+requires:
 
-- 容器与 Android 宿主共享内核（不是跑在独立内核的 VM 里）；
-- root，且 `CapEff` 含 `CAP_WAKE_ALARM`；
-- `/sys/power/wake_lock` 可写（不同设备可能要求 `CAP_DAC_OVERRIDE`）；
-- `timerfd(CLOCK_BOOTTIME_ALARM)` 未被 seccomp 拦截；
-- 无 time namespace 偏移。
+- a container sharing the Android host kernel (not a VM with its own kernel);
+- root with `CAP_WAKE_ALARM` in `CapEff`;
+- writable `/sys/power/wake_lock` (some devices also require
+  `CAP_DAC_OVERRIDE`);
+- `timerfd(CLOCK_BOOTTIME_ALARM)` not blocked by seccomp;
+- no time-namespace offset.
 
-它不依赖具体容器方案；只要满足上面这些条件，droidspaces、chroot 或其他
-共享内核的 Android 容器都可以接入。当前验证环境是 droidspaces（Redmi 13C，
-aarch64，自定义内核）。
+It does not depend on a specific container runtime. droidspaces, chroot and
+other shared-kernel Android containers can use it if the requirements above
+hold. The current verification environment is droidspaces (Redmi 13C,
+aarch64, custom kernel).
 
-README 不维护“推荐容器列表”——这类列表容易过期，也不应该由 alarmd 替
-用户做选型；按上面的条件匹配即可。
+The README does not maintain a "recommended container" list: such lists age
+quickly and alarmd should not choose a runtime for the user. Match the
+requirements above.
 
 ## License
 
