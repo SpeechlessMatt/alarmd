@@ -184,12 +184,22 @@ systemd 只作为 supervisor（`Type=simple` + `Restart=on-failure`），
 **不要**用 systemd timer 的 `WakeSystem=` 做调度/唤醒——容器环境里
 `systemd-detect-virt=container-other`，它会被忽略。
 
-## 运行前提
+## 适用范围与前提
 
+alarmd 依赖宿主内核的 alarmtimer 和 Android wake lock，因此要求：
+
+- 容器与 Android 宿主共享内核（不是跑在独立内核的 VM 里）；
 - root，且 `CapEff` 含 `CAP_WAKE_ALARM`；
 - `/sys/power/wake_lock` 可写（不同设备可能要求 `CAP_DAC_OVERRIDE`）；
 - `timerfd(CLOCK_BOOTTIME_ALARM)` 未被 seccomp 拦截；
 - 无 time namespace 偏移。
+
+它不依赖具体容器方案；只要满足上面这些条件，droidspaces、chroot 或其他
+共享内核的 Android 容器都可以接入。当前验证环境是 droidspaces（Redmi 13C，
+aarch64，自定义内核）。
+
+README 不维护“推荐容器列表”——这类列表容易过期，也不应该由 alarmd 替
+用户做选型；按上面的条件匹配即可。
 
 ## License
 
